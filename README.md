@@ -21,4 +21,12 @@ Após a criação da ficha, o site deve apresentar:
 * **Nível** e **CP**
 * **Habilidades**
 * **Inventário**
+## Inspirações
+
+* **C.R.I.S — Ordem Paranormal:** usei muito pra fichas já.
+* **D&D Beyond:** app de ficha de D&D.
+
+## Bibliotecas utilizadas
+
+* **Flask**
 
