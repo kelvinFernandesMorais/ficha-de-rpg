@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar Ficha - Criador de Ficha de RPG</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+    <main class="container-largo">
+        <!-- ETAPA 1: ATRIBUTOS -->
+        <h1>ATRIBUTOS</h1>
+        <p class="regras">
+            Todos os seis atributos começam em <strong>1</strong>. Você tem <strong>8 pontos</strong> para distribuir entre eles 
+            (mínimo <strong>0</strong>, máximo <strong>6</strong> por atributo). A soma total deve ser <strong>14</strong>.
+        </p>
+
+        <div class="placar-pontos">
+            <span>Pontos Restantes: <strong>{{ pontos_restantes }}</strong></span>
+            <span>Soma Total: <strong>{{ soma_total }}</strong> / 14</span>
+        </div>
+
+        <div class="grid-atributos">
+            {% for chave, nome, descricao in info_atributos %}
+            <div class="card-atributo">
+                <h3>{{ nome }}</h3>
+                <div class="controles">
+                    <form method="POST" action="{{ url_for('ficha') }}">
+                        <input type="hidden" name="atributo" value="{{ chave }}">
+                        <button type="submit" name="acao" value="subtrair" {% if atributos[chave] <= 0 %}disabled{% endif %}>-</button>
+                    </form>
+
+                    <span class="valor-attr">{{ atributos[chave] }}</span>
+
+                    <form method="POST" action="{{ url_for('ficha') }}">
+                        <input type="hidden" name="atributo" value="{{ chave }}">
+                        <button type="submit" name="acao" value="somar" {% if atributos[chave] >= 6 or pontos_restantes <= 0 %}disabled{% endif %}>+</button>
+                    </form>
+                </div>
+                <p class="desc">{{ descricao }}</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <p class="nota-rodape">* Os atributos não se limitam a isso, estes são só exemplos.</p>
+
+        {% if not etapa_classes_liberada %}
+        <div class="acoes-ficha">
+            <a href="{{ url_for('home') }}" class="btn-voltar">Voltar</a>
+            <form method="POST" action="{{ url_for('ficha') }}">
+                <button type="submit" name="acao" value="liberar_classes" class="btn-criar" {% if soma_total != 14 %}disabled{% endif %}>
+                    ESCOLHER CLASSE
+                </button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- ETAPA 2: CLASSES -->
+        {% if etapa_classes_liberada %}
+        <section id="etapa-classes">
+            <hr class="divisor">
+            <h1>ESCOLHA SUA CLASSE</h1>
+            <p class="regras">Clique em uma das 6 classes abaixo para ver seus status iniciais (Nível 1).</p>
+
+            <div class="grid-classes">
+                {% for nome_classe, info in classes.items() %}
+                <form method="POST" action="{{ url_for('ficha') }}">
+                    <input type="hidden" name="classe" value="{{ nome_classe }}">
+                    <button type="submit" name="acao" value="escolher_classe" class="card-classe {% if classe_escolhida == nome_classe %}selecionada{% endif %}">
+                        <h3>{{ nome_classe }}</h3>
+                        <p class="desc">{{ info.descricao }}</p>
+                        <ul class="lista-bonus">
+                            <li><strong>Saúde:</strong> {{ info.saude_texto }}</li>
+                            <li><strong>Saúde Mental:</strong> {{ info.mental_texto }}</li>
+                               <li><strong>Pontos de Habilidade:</strong> {{ info.habilidade_texto }}</li>
+                            <li><strong>Perícia Treinada:</strong> {{ info.pericia }}</li>
+                        </ul>
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+            {% if status %}
+            <div class="resumo-status">
+                <h2>Status Iniciais — {{ classe_escolhida }} (Nível 1)</h2>
+                <div class="status-valores">
+                    <span>Saúde: <strong>{{ status.saude }}</strong></span>
+                    <span>Saúde Mental: <strong>{{ status.mental }}</strong></span>
+                    <span>Pontos de Habilidade: <strong>{{ status.habilidade }}</strong></span>
+                    <span>Perícia: <strong>{{ status.pericia }}</strong></span>
+                    {% if classe_escolhida == 'Guerreiros' %}
+                    <span>Força Final: <strong>{{ status.forca_final }}</strong></span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if not etapa_pericias_liberada %}
+            <div class="acoes-ficha">
+                <a href="{{ url_for('home') }}" class="btn-voltar">Cancelar e Voltar</a>
+                <form method="POST" action="{{ url_for('ficha') }}">
+                    <button type="submit" name="acao" value="liberar_pericias" class="btn-criar" {% if not classe_escolhida %}disabled{% endif %}>
+                        ESCOLHER PERSONALIDADES E PERÍCIAS
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- ETAPA 3: PERSONALIDADES BASE E PERÍCIAS -->
+        {% if etapa_pericias_liberada %}
+        <section id="etapa-pericias">
+            <hr class="divisor">
+            <h1>PERSONALIDADES BASE</h1>
+            <p class="regras">
+                Escolha <strong>2 personalidades base</strong> de acordo com seu personagem (interfere no roleplay e concede perícias automáticas).
+            </p>
+
+            <div class="placar-pontos">
+                <span>Personalidades Selecionadas: <strong>{{ personalidades_escolhidas|length }}</strong> / 2</span>
+            </div>
+
+            <div class="grid-personalidades">
+                {% for nome_pers, lista_per in personalidades.items() %}
+                {% set selecionada = nome_pers in personalidades_escolhidas %}
+                <form method="POST" action="{{ url_for('ficha') }}">
+                    <input type="hidden" name="personalidade" value="{{ nome_pers }}">
+                    <button type="submit" name="acao" value="alternar_personalidade"
+                        class="card-personalidade {% if selecionada %}selecionada{% endif %}"
+                        {% if not selecionada and personalidades_escolhidas|length >= 2 %}disabled{% endif %}>
+                        <strong>{{ nome_pers }}</strong>
+                        <span>{{ lista_per | join(', ') }}</span>
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+
+            <hr class="divisor">
+            <h1>PERÍCIAS</h1>
+            <p class="regras">
+                Escolha <strong>6 perícias</strong> livres. Cada perícia treinada concede <strong>+5</strong> em testes da respectiva perícia.
+            </p>
+
+            <div class="placar-pontos">
+                <span>Perícias Livres: <strong>{{ pericias_livres|length }}</strong> / 6</span>
+                <span>Total de Perícias (+5): <strong>{{ todas_treinadas|length }}</strong></span>
+            </div>
+
+            <div class="grid-pericias">
+                {% for per in todas_pericias %}
+                {% set eh_auto = per in pericias_auto %}
+                {% set eh_livre = per in pericias_livres %}
+                <form method="POST" action="{{ url_for('ficha') }}">
+                    <input type="hidden" name="pericia" value="{{ per }}">
+                    <button type="submit" name="acao" value="alternar_pericia"
+                        class="btn-pericia {% if eh_auto %}automatica{% elif eh_livre %}selecionada{% endif %}"
+                        {% if eh_auto or (not eh_livre and pericias_livres|length >= 6) %}disabled{% endif %}>
+                        <span>{{ per }}</span>
+                        {% if eh_auto %}
+                        <small class="tag-bonus">+5 (Classe/Pers.)</small>
+                        {% elif eh_livre %}
+                        <small class="tag-bonus">+5 (Livre)</small>
+                        {% endif %}
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+
+            {% if not etapa_detalhes_liberada %}
+            <div class="acoes-ficha">
+                <a href="{{ url_for('home') }}" class="btn-voltar">Cancelar e Voltar</a>
+                <form method="POST" action="{{ url_for('ficha') }}">
+                    <button type="submit" name="acao" value="liberar_detalhes" class="btn-criar"
+                        {% if personalidades_escolhidas|length != 2 or pericias_livres|length != 6 %}disabled{% endif %}>
+                        PREENCHER IDENTIDADE DO PERSONAGEM
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <!-- ETAPA 4: IDENTIDADE E CONTA PARA SALVAR -->
+        {% if etapa_detalhes_liberada %}
+        <section id="etapa-detalhes">
+            <hr class="divisor">
+            <h1>IDENTIDADE E REGISTRO</h1>
+            <p class="regras">
+                Preencha os detalhes do seu personagem e informe seu e-mail e senha para salvar a ficha.
+                (Se já tiver uma conta, use a mesma senha para adicionar esta ficha a ela.)
+            </p>
+
+            {% if erro_salvar %}
+            <div class="alerta-erro">{{ erro_salvar }}</div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('ficha') }}" class="form-identidade">
+                <div class="campo-form">
+                    <label for="nome">Nome do Personagem</label>
+                    <input type="text" id="nome" name="nome" value="{{ dados_form.get('nome', '') }}" required placeholder="Ex: Arthur Pendelton">
+                </div>
+
+                
+                <div class="campo-form">
+                    <label for="personalidade_texto">Personalidade (complementa: {{ personalidades_escolhidas | join(' e ') }})</label>
+                    <textarea id="personalidade_texto" name="personalidade_texto" rows="3" required placeholder="Como ele age, seus medos, manias e jeito de falar...">{{ dados_form.get('personalidade_texto', '') }}</textarea>
+                </div>
+
+                <div class="campo-form">
+                    <label for="aparencia">Aparência</label>
+                    <textarea id="aparencia" name="aparencia" rows="3" required placeholder="Altura, roupas, cicatrizes, cabelo, traços marcantes...">{{ dados_form.get('aparencia', '') }}</textarea>
+                </div>
+
+                <div class="campo-form">
+                    <label for="historia">História</label>
+                    <textarea id="historia" name="historia" rows="5" required placeholder="O passado do personagem e como ele acabou envolvido nisso...">{{ dados_form.get('historia', '') }}</textarea>
+                </div>
+
+                <hr class="divisor">
+                <h2>SALVAR NA SUA CONTA</h2>
+
+                <div class="grid-conta">
+                    <div class="campo-form">
+                        <label for="email">Seu E-mail</label>
+                        <input type="email" id="email" name="email" value="{{ dados_form.get('email', '') }}" required placeholder="seuemail@exemplo.com">
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="senha">Sua Senha</label>
+                        <input type="password" id="senha" name="senha" required placeholder="Crie ou digite sua senha">
+                    </div>
+                </div>
+
+                <div class="acoes-ficha">
+                    <a href="{{ url_for('home') }}" class="btn-voltar">Cancelar e Voltar</a>
+                    <button type="submit" name="acao" value="salvar_ficha" class="btn-criar">
+                        SALVAR FICHA
+                    </button>
+                </div>
+            </form>
+        </section>
+        {% endif %}
+    </main>
+</body>
+</html>

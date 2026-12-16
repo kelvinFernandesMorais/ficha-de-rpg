@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ f.nome }} - Curses and Puzzles</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+    <main class="container-largo">
+        <!-- CABEÇALHO COM NÍVEL E BOTÃO EDITAR NO TOPO -->
+        <div class="ficha-topo">
+            <h1>{{ f.nome }}</h1>
+            <div class="controle-nivel">
+                <span class="badge-classe">{{ f.classe }} — Nível {{ f.nivel }}</span>
+                <form method="POST" action="{{ url_for('abrir_ficha', ficha_id=f.id) }}" class="form-inline">
+                    <button type="submit" name="acao" value="descer_nivel" class="btn-nivel" {% if f.nivel <= 1 %}disabled{% endif %}>-1 Nível</button>
+                    <button type="submit" name="acao" value="subir_nivel" class="btn-nivel btn-subir">+1 Nível</button>
+                </form>
+                {% if modo_edicao %}
+                <a href="{{ url_for('abrir_ficha', ficha_id=f.id) }}" class="btn-nivel">FECHAR EDIÇÃO</a>
+                {% else %}
+                <a href="{{ url_for('abrir_ficha', ficha_id=f.id, editar=1) }}" class="btn-secundario btn-pequeno">EDITAR</a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if mensagem_sucesso %}
+        <div class="alerta-sucesso">{{ mensagem_sucesso }}</div>
+        {% endif %}
+
+        <!-- PAINEL DE EDIÇÃO (ABRE QUANDO CLICA EM "EDITAR" NO TOPO) -->
+        {% if modo_edicao %}
+        <section class="painel-edicao-elegante">
+            <h2>EDITAR FICHA</h2>
+            <p class="regras">Altere livremente os atributos, adicione ou ajuste o bônus das perícias e atualize a história.</p>
+
+            <!-- BLOCO DE PERÍCIAS E BÔNUS PERSONALIZADOS (+7, +15, ETC.) -->
+            <div class="bloco-editar-pericias">
+                <h3>Perícias e Bônus</h3>
+                <form method="POST" action="{{ url_for('abrir_ficha', ficha_id=f.id, editar=1) }}" class="form-add-pericia">
+                    <input type="hidden" name="acao" value="salvar_pericia_editada">
+                    <input type="text" name="nova_pericia" list="lista-pericias-sugestao" placeholder="Escolha ou digite a perícia..." required>
+                    <datalist id="lista-pericias-sugestao">
+                        {% for p in todas_pericias %}
+                        <option value="{{ p }}">
+                        {% endfor %}
+                    </datalist>
+                    <input type="number" name="novo_bonus" value="5" min="-20" max="99" required title="Valor do bônus (ex: 7 para +7)">
+                    <button type="submit" class="btn-criar btn-pequeno">+ Adicionar / Atualizar Bônus</button>
+                </form>
+
+                <div class="tags-pericias-edicao">
+                    {% for per, bonus in f.pericias.items() %}
+                    <form method="POST" action="{{ url_for('abrir_ficha', ficha_id=f.id, editar=1) }}" class="tag-pericia-item">
+                        <input type="hidden" name="acao" value="remover_pericia">
+                        <input type="hidden" name="pericia_remover" value="{{ per }}">
+                        <span>{{ per }} <strong>{% if bonus >= 0 %}+{{ bonus }}{% else %}{{ bonus }}{% endif %}</strong></span>
+                        <button type="submit" title="Remover perícia">×</button>
+                    </form>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- BLOCO DE ATRIBUTOS LIVRES E TEXTOS -->
+            <form method="POST" action="{{ url_for('abrir_ficha', ficha_id=f.id) }}" class="form-edicao-grid">
+                <input type="hidden" name="acao" value="editar_ficha">
+
+                <h3>Atributos (Edição Livre)</h3>
+                <div class="grid-atributos-edicao">
+                    {% for chave, nome, _ in info_atributos %}
+                    <div class="box-attr-edit">
+                        <label for="edit_{{ chave }}">{{ nome }}</label>
+                        <input type="number" id="edit_{{ chave }}" name="{{ chave }}" value="{{ f.atributos[chave] }}" min="0" max="20" required>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="campo-form">
+                    <label for="nome">Nome do Personagem</label>
+                    <input type="text" id="nome" name="nome" value="{{ f.nome }}" required>
+                </div>
+
+                <div class="grid-textos-edicao">
+                    <div class="campo-form">
+                        <label for="personalidade_texto">Personalidade</label>
+                        <textarea id="personalidade_texto" name="personalidade_texto" rows="4" required>{{ f.personalidade_texto }}</textarea>
+                    </div>
+
+                    <div class="campo-form">
+                        <label for="aparencia">Aparência</label>
+                        <textarea id="aparencia" name="aparencia" rows="4" required>{{ f.aparencia }}</textarea>
+                    </div>
+                </div>
+
+                <div class="campo-form">
+                    <label for="historia">História</label>
+                    <textarea id="historia" name="historia" rows="4" required>{{ f.historia }}</textarea>
+                </div>
+
+                <div class="acoes-ficha">
+                    <a href="{{ url_for('abrir_ficha', ficha_id=f.id) }}" class="btn-voltar">Cancelar Edição</a>
+                    <button type="submit" class="btn-criar">SALVAR ALTERAÇÕES</button>
+                </div>
+            </form>
+        </section>
+        {% endif %}
+
+        <!-- ÁREA DE ROLAGEM DE DADOS (d20) -->
+        <section class="painel-dados">
+            <h2>ROLAR DADOS (d20)</h2>
+            <p class="regras">Escolha uma perícia (opcional) e clique no atributo que deseja testar.</p>
+
+            <form method="POST" action="{{ url_for('abrir_ficha', ficha_id=f.id) }}">
+                <input type="hidden" name="acao" value="rolar_dado">
+
+                <div class="seletor-pericia-dado">
+                    <label for="pericia_teste">Perícia do Teste:</label>
+                    <select name="pericia_teste" id="pericia_teste">
+                        <option value="">Nenhuma (Teste puro de Atributo)</option>
+                        {% for per, bonus in f.pericias.items() %}
+                        <option value="{{ per }}" {% if pericia_selecionada == per %}selected{% endif %}>
+                            {{ per }} ({% if bonus >= 0 %}+{{ bonus }}{% else %}{{ bonus }}{% endif %})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid-botoes-dados">
+                    {% for chave, nome, _ in info_atributos %}
+                    {% set val = f.status.forca_final if (chave == 'forca' and f.classe == 'Lutadores') else f.atributos[chave] %}
+                    <button type="submit" name="atributo" value="{{ chave }}" class="btn-rolar-attr">
+                        <strong>{{ nome }} ({{ val }})</strong>
+                        <span>{% if val <= 0 %}2d20 (Pior){% else %}{{ val }}d20 (Melhor){% endif %}</span>
+                    </button>
+                    {% endfor %}
+                </div>
+            </form>
+
+            {% if resultado_dado %}
+            <div class="resultado-rolagem">
+                <h3>Teste de {{ resultado_dado.atributo }}{% if resultado_dado.pericia %} + {{ resultado_dado.pericia }}{% endif %}</h3>
+                <p class="regra-usada">{{ resultado_dado.regra }}</p>
+                <div class="dados-sorteados">
+                    Dados rolados: <strong>{{ resultado_dado.dados | join(', ') }}</strong>
+                    → Dado escolhido: <strong>{{ resultado_dado.escolhido }}</strong>
+                    {% if resultado_dado.bonus != 0 %} + {{ resultado_dado.bonus }} (Perícia){% endif %}
+                </div>
+                <div class="resultado-final">TOTAL: <strong>{{ resultado_dado.total }}</strong></div>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- RESUMO VISUAL DA FICHA (LIMPO E ORGANIZADO) -->
+                <!-- BARRAS DE SAÚDE, SAÚDE MENTAL E PONTOS DE HABILIDADE -->
+        <section class="painel-barras">
+            {% set barras = [
+                ('saude', 'Saúde', 'barra-vermelha', f.status.saude_atual, f.status.saude),
+                ('mental', 'Saúde Mental', 'barra-azul', f.status.mental_atual, f.status.mental),
+                ('habilidade', 'Pontos de Habilidade', 'barra-ambar', f.status.habilidade_atual, f.status.habilidade)
+            ] %}
+
+            {% for chave, titulo, classe_cor, atual, maximo in barras %}
+            {% set pct = ((atual / maximo) * 100) if maximo > 0 else 0 %}
+            {% set pct_visual = 100 if pct > 100 else (0 if pct < 0 else pct) %}
+
+            <div class="item-barra">
+                <div class="barra-cabecalho">
+                    <strong>{{ titulo }}</strong>
+
+                    <!-- Controles Rápidos (-1 / +1) e Edição Direta (Atual / Máximo) -->
+                    <div class="barra-controles">
+                        <form method="POST" action="{{ url_for('abrir_ficha', ficha_id=f.id) }}" class="form-inline">
+                            <input type="hidden" name="acao" value="atualizar_barra">
+                            <input type="hidden" name="tipo_barra" value="{{ chave }}">
+                            <input type="hidden" name="operacao" value="delta_atual">
+                            <button type="submit" name="delta" value="-1" class="btn-mini-barra">-1</button>
+                            <button type="submit" name="delta" value="1" class="btn-mini-barra">+1</button>
+                        </form>
+
+                        <form method="POST" action="{{ url_for('abrir_ficha', ficha_id=f.id) }}" class="form-valores-barra">
+                            <input type="hidden" name="acao" value="atualizar_barra">
+                            <input type="hidden" name="tipo_barra" value="{{ chave }}">
+                            <input type="hidden" name="operacao" value="definir_valores">
+                            <input type="number" name="valor_atual" value="{{ atual }}" min="0" aria-label="{{ titulo }} Atual">
+                            <span>/</span>
+                            <input type="number" name="valor_max" value="{{ maximo }}" min="1" aria-label="{{ titulo }} Máximo">
+                            <button type="submit" class="btn-salvar-barra" title="Aplicar valores">✓</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="barra-trilho">
+                    <div class="barra-preenchimento {{ classe_cor }}" style="width: {{ pct_visual }}%;"></div>
+                    <span class="barra-texto-centro">{{ atual }} / {{ maximo }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+
+        <!-- VISUAL DA FICHA -->
+        <section class="ficha-completa">
+            <div class="ficha-blocos-texto">
+                <p><strong>Personalidades Base:</strong> {{ f.personalidades_base | join(', ') }}</p>
+                <p>
+                    <strong>Perícias Treinadas:</strong>
+                    {% for per, bonus in f.pericias.items() %}
+                        {{ per }} ({% if bonus >= 0 %}+{{ bonus }}{% else %}{{ bonus }}{% endif %}){% if not loop.last %}, {% endif %}
+                    {% endfor %}
+                </p>
+                <p><strong>Personalidade:</strong> {{ f.personalidade_texto }}</p>
+                <p><strong>Aparência:</strong> {{ f.aparencia }}</p>
+                <p><strong>História:</strong> {{ f.historia }}</p>
+            </div>
+        </section>
+
+        <div class="acoes-ficha">
+            <a href="{{ url_for('ver_fichas') }}" class="btn-voltar">Voltar para Minhas Fichas</a>
+        </div>
+    </main>
+</body>
+</html>
+

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ver Fichas - Sistema de RPG</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container-largo">
+        <h1>FICHAS EXISTENTES</h1>
+        <p class="regras">Digite seu e-mail e senha para carregar todas as fichas salvas na sua conta.</p>
+
+        {% if criada %}
+        <div class="alerta-sucesso">Ficha salva com sucesso! Digite sua senha abaixo para visualizá-la.</div>
+        {% endif %}
+
+        {% if erro %}
+        <div class="alerta-erro">{{ erro }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('ver_fichas') }}" class="form-login-fichas">
+            <div class="grid-conta">
+                <div class="campo-form">
+                    <label for="email">E-mail</label>
+                    <input type="email" id="email" name="email" value="{{ email_buscado }}" required placeholder="seuemail@exemplo.com">
+                </div>
+                <div class="campo-form">
+                    <label for="senha">Senha</label>
+                    <input type="password" id="senha" name="senha" required placeholder="Sua senha">
+                </div>
+            </div>
+            <button type="submit" class="btn-criar">ACESSAR MINHAS FICHAS</button>
+        </form>
+
+        {% if fichas is not none %}
+            <hr class="divisor">
+            {% if fichas|length == 0 %}
+                <p class="regras">Nenhuma ficha encontrada nesta conta.</p>
+            {% else %}
+                <div class="lista-fichas-salvas">
+                    {% for f in fichas %}
+                    <article class="ficha-completa">
+                        <div class="ficha-topo">
+                            <h2>{{ f.nome }}</h2>
+                            <div class="topo-acoes">
+                                <span class="badge-classe">{{ f.classe }} — Nível {{ f.nivel }}</span>
+                                <a href="{{ url_for('abrir_ficha', ficha_id=f.id) }}" class="btn-criar btn-pequeno">ABRIR / JOGAR E EDITAR</a>
+                            </div>
+                        </div>
+
+                        <div class="status-valores">
+                            <span>Saúde: <strong>{{ f.status.saude }}</strong></span>
+                            <span>Saúde Mental: <strong>{{ f.status.mental }}</strong></span>
+                            <span>Pontos de Habilidade: <strong>{{ f.status.habilidade }}</strong></span>
+                            <span>Força Final: <strong>{{ f.status.forca_final }}</strong></span>
+                        </div>
+
+                        <div class="ficha-atributos-linha">
+                            <span>Força: <strong>{{ f.atributos.forca }}</strong></span>
+                            <span>Constituição: <strong>{{ f.atributos.constituicao }}</strong></span>
+                            <span>Agilidade: <strong>{{ f.atributos.agilidade }}</strong></span>
+                            <span>Inteligência: <strong>{{ f.atributos.inteligencia }}</strong></span>
+                            <span>Carisma: <strong>{{ f.atributos.carisma }}</strong></span>
+                            <span>Sabedoria: <strong>{{ f.atributos.sabedoria }}</strong></span>
+                        </div>
+
+                        <div class="ficha-blocos-texto">
+                            <p><strong>Personalidades Base:</strong> {{ f.personalidades_base | join(', ') }}</p>
+                            <p>
+                                <strong>Perícias Treinadas:</strong>
+                                {% if f.pericias is mapping %}
+                                    {% for per, bonus in f.pericias.items() %}
+                                        {{ per }} ({% if bonus >= 0 %}+{{ bonus }}{% else %}{{ bonus }}{% endif %}){% if not loop.last %}, {% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    {{ f.pericias | join(', ') }}
+                                {% endif %}
+                            </p>
+                            <p><strong>Personalidade:</strong> {{ f.personalidade_texto }}</p>
+                            <p><strong>Aparência:</strong> {{ f.aparencia }}</p>
+                            <p><strong>História:</strong> {{ f.historia }}</p>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <div class="acoes-ficha">
+            <a href="{{ url_for('home') }}" class="btn-voltar">Voltar ao Início</a>
+            <a href="{{ url_for('ficha') }}" class="btn-secundario">Criar Nova Ficha</a>
+        </div>
+    </main>
+</body>
+</html>

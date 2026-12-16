@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criador de Ficha de RPG - Início</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="container">
+        <h1>CRIADOR DE FICHA DE RPG</h1>
+        <p class="subtitulo">Ferramenta interativa feita para montar, salvar e gerenciar seus personagens de forma rápida e organizada.</p>
+        
+        <div class="contexto">
+            <h2>Para um breve contexto:</h2>
+            <p>
+                Este sistema reúne criação guiada de personagens, distribuição automática de atributos, escolha de classes e perícias, 
+                além de um painel completo para acompanhar sua jornada, rolar dados e gerenciar status durante as sessões. 
+                Crie sua ficha em poucos passos ou acesse sua conta para continuar de onde parou.
+            </p>
+        </div>
+
+        <div class="botoes-inicio">
+            <a href="{{ url_for('ficha') }}" class="btn-criar">CRIAR FICHA</a>
+            <a href="{{ url_for('ver_fichas') }}" class="btn-secundario">VER FICHAS EXISTENTES</a>
+        </div>
+    </main>
+</body>
+</html>
