@@ -42,7 +42,7 @@ Um site que cria e armazena sua ficha de RPG passo a passo, calculando automatic
 ---
 
 ## 🛠️ Tecnologias e Bibliotecas Utilizadas
-* **Python 3**
+* **Python 3.14**
 * **Flask** (rotas, templates Jinja2 e gerenciamento de sessão)
 * **SQLite3** (armazenamento local de usuários e fichas)
 * **HTML5, CSS3 e JavaScript** (interface responsiva e atualização dinâmica sem recarregamento)
